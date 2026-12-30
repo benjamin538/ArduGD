@@ -10,11 +10,11 @@ protected:
         if (!Popup::init(240.f, 180.f)) return false;
         this->setTitle("ArduGD Settings");
         // com label
-        auto comLabel = CCLabelBMFont::create("COM Port", "bigFont.fnt");
+        auto comLabel = geode::Label::create("COM Port", "bigFont.fnt");
         comLabel->setScale(0.5f);
         comLabel->setAnchorPoint({0.f, 1.f});
         // baud rate input
-        auto baudRateLabel = CCLabelBMFont::create("Baud Rate", "bigFont.fnt");
+        auto baudRateLabel = geode::Label::create("Baud Rate", "bigFont.fnt");
         baudRateLabel->setScale(0.5f);
         baudRateLabel->setAnchorPoint({0.f, 1.f});
         // input
@@ -32,22 +32,29 @@ protected:
             baudRateInput->setString(std::to_string(baudRate));
         baudRateInput->setFilter("01234567890");
         // status label
-        auto comStatus = CCLabelBMFont::create("Port not available", "chatFont.fnt");
+        auto comStatus = geode::Label::create("Port not available", "chatFont.fnt");
         comStatus->setID("status");
         comStatus->setColor({255, 0, 0});
         comStatus->setScale(0.75f);
         comStatus->setVisible(false);
         // button
         auto spr = ButtonSprite::create("Open");
-        auto openButton = CCMenuItemSpriteExtra::create(spr, this, menu_selector(SettingsPopup::tryComm));
+        auto openButton = geode::Button::createWithNode(spr, [this](auto sender) {
+            tryComm();
+            });
         openButton->setID("open-button");
         // close button
         auto closeSpr = ButtonSprite::create("Close");
-        auto closeButton = CCMenuItemSpriteExtra::create(closeSpr, this, menu_selector(SettingsPopup::close));
+        auto closeButton = geode::Button::createWithNode(closeSpr, [this](auto sender) {
+            closePort();
+        });
         closeButton->setID("close-button");
         // serial button
         auto terminalSprite = CircleButtonSprite::createWithSpriteFrameName("serialconsole.png"_spr);
-        auto serialButton = CCMenuItemSpriteExtra::create(terminalSprite, this, menu_selector(SettingsPopup::openSerialMonitor));
+        auto serialButton = geode::Button::createWithNode(terminalSprite, [comInput](auto sender) {
+            auto portNum = comInput->getString();
+            SerialPortMonitor::create(portNum.c_str())->show();
+        });
         serialButton->setID("serial-button");
         //  adding
         m_mainLayer->addChildAtPosition(comLabel, Anchor::Left, {16.f, 29.f});
@@ -71,8 +78,8 @@ public:
         return nullptr;
     }
 
-    void tryComm(CCObject*) {
-        auto label = typeinfo_cast<CCLabelBMFont*>(m_mainLayer->getChildByID("status"));
+    void tryComm() {
+        auto label = typeinfo_cast<geode::Label*>(m_mainLayer->getChildByID("status"));
         auto portNum = numFromString<int>(typeinfo_cast<TextInput*>(m_mainLayer->getChildByID("com-number"))->getString()).unwrapOr(0);
         auto baudRate = numFromString<int>(typeinfo_cast<TextInput*>(m_mainLayer->getChildByID("baud-number"))->getString()).unwrapOr(0);
         if (!portNum || !baudRate) {
@@ -100,24 +107,19 @@ public:
             }
         }).detach();
         label->setVisible(true);
-        label->updateLabel();
     }
 
-    void openSerialMonitor(CCObject*)  {
-        auto portNum = typeinfo_cast<TextInput*>(m_mainLayer->getChildByID("com-number"))->getString();
-        SerialPortMonitor::create(portNum.c_str())->show();
-    }
-
-    void close(CCObject*) {
+    void closePort() {
         std::thread([this](){
             auto status = Arduino::close();
             Loader::get()->queueInMainThread([this, status](){
-                auto label = typeinfo_cast<CCLabelBMFont*>(m_mainLayer->getChildByID("status"));
-                if (status) {
-                    label->setColor({0, 255, 0});
+                auto label = typeinfo_cast<geode::Label*>(m_mainLayer->getChildByID("status"));
+                if (status == TRUE) {
+                    label->setColor({ 0, 255, 0 });
                     label->setString("Port closed");
-                } else {
-                    label->setColor({255, 0, 0});
+                }
+                else {
+                    label->setColor({ 255, 0, 0 });
                     label->setString("Port already closed");
                 }
                 label->setVisible(true);

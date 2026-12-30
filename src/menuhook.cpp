@@ -9,7 +9,9 @@ class $modify(menuLayer, MenuLayer) {
     bool init() {
         if (!MenuLayer::init()) return false;
         auto sprite = CircleButtonSprite::createWithSpriteFrameName("arduinobutton.png"_spr);
-        auto arduButton = CCMenuItemSpriteExtra::create(sprite, this, menu_selector(menuLayer::showPopup));
+        auto arduButton = geode::Button::createWithNode(sprite, [](auto sender) {
+            SettingsPopup::create("settings")->show();
+        });
         auto menu = this->getChildByID("side-menu");
         menu->addChild(arduButton);
         arduButton->setID("ardu-button"_spr);

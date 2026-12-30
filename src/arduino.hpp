@@ -13,17 +13,17 @@ private:
 public:
     /*opens port on `port` saved value if saved value not exists / == 0
     returns TRUE if successfully opened and FALSE if something gone wrong*/
-    static BOOL open(int baudRate) {
+    static bool open(int baudRate) {
         int portNum = Mod::get()->getSavedValue<int>("port");
         if (!portNum || portNum == 0) {
             log::error("cant find port");
-            return FALSE;
+            return false;
         }
-        const char* portFile = std::format("\\\\.\\COM{}", portNum).c_str(); 
-        hComm = CreateFileA(portFile, GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_EXISTING, 0, NULL);
+        const std::string portFile = std::format("\\\\.\\COM{}", portNum); 
+        hComm = CreateFileA(portFile.c_str(), GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_EXISTING, 0, NULL);
         if (hComm == INVALID_HANDLE_VALUE) {
             log::error("port not opened");
-            return FALSE;
+            return false;
         }
         COMMTIMEOUTS timeouts = {0};
         timeouts.ReadIntervalTimeout = 20;
@@ -41,21 +41,21 @@ public:
         if (status == FALSE) {
             log::error("getcommstate failed, closing");
             CloseHandle(hComm);
-            return FALSE;
+            return false;
         }
         SetCommState(hComm, &dcbStruct);
         log::info("successfuly opened");
         PurgeComm(hComm, PURGE_RXCLEAR | PURGE_TXCLEAR);
-        return TRUE;
+        return true;
     }
 
     /*overloaded function where YOU specifying the port*/
-    static BOOL open(int port, int baudRate) {
-        const char* portFile = std::format("\\\\.\\COM{}", port).c_str(); 
-        hComm = CreateFileA(portFile, GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_EXISTING, 0, NULL);
+    static bool open(int port, int baudRate) {
+        const std::string portFile = std::format("\\\\.\\COM{}", port); 
+        hComm = CreateFileA(portFile.c_str(), GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_EXISTING, 0, NULL);
         if (hComm == INVALID_HANDLE_VALUE) {
             log::error("port not opened");
-            return FALSE;
+            return false;
         }
         COMMTIMEOUTS timeouts = {0};
         timeouts.ReadIntervalTimeout = 20;
@@ -74,41 +74,41 @@ public:
         if (status == FALSE) {
             log::error("getcommstate failed, closing");
             CloseHandle(hComm);
-            return FALSE;
+            return false;
         }
         log::info("successfuly opened");
-        return TRUE;
+        return true;
     }
 
     /*closes port if it was opened, if not, just prints the error*/
-    static BOOL close() {
+    static bool close() {
         if (hComm != INVALID_HANDLE_VALUE)  {
             CloseHandle(hComm);
             log::info("closed");
             hComm = INVALID_HANDLE_VALUE;
-            return TRUE;
+            return true;
         } else {
             log::error("already closed");
-            return FALSE;
+            return false;
         }
     }
 
     /*prints `str` in port, returns TRUE if successfully printed and FALSE if something gone wrong*/
-    static BOOL write(const char* str) {
+    static bool write(const char* str) {
         if (hComm != INVALID_HANDLE_VALUE) {
             DWORD bytesWritten = 0;
             BOOL status = WriteFile(hComm, str, strlen(str), &bytesWritten, NULL);
-            if (status) log::info("written to port"); 
+            if (status == TRUE) log::info("written to port"); 
             else log::error("cant write to port for unknown reason");
-            return status;
+            return (status == TRUE) ? true : false;
         } else {
             log::error("cant write to non opened port");
-            return FALSE;
+            return false;
         }
     }
 
     /*returns TRUE if opened, FALSE if not*/
-    static BOOL isOpened() {
+    static bool isOpened() {
         return hComm != INVALID_HANDLE_VALUE;
     }
     

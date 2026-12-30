@@ -1,7 +1,7 @@
 {
-	"geode": "5.7.1",
+	"geode": "6.2.0",
 	"gd": {
-		"win": "2.2081"
+		"win": "2.2091"
 	},
 	"id": "benjamin538.ardugd",
 	"name": "ArduGD",
